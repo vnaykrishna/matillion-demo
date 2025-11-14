@@ -1,0 +1,242 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    CUSTOMER:
+      type: "table-input"
+      parameters:
+        componentName: "CUSTOMER"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "CUSTOMER"
+        columnNames:
+        - "C_CUSTKEY"
+        - "C_NAME"
+        - "C_ADDRESS"
+        - "C_NATIONKEY"
+        - "C_PHONE"
+        - "C_ACCTBAL"
+        - "C_MKTSEGMENT"
+        - "C_COMMENT"
+        timeOffset:
+    NATION:
+      type: "table-input"
+      parameters:
+        componentName: "NATION"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "NATION"
+        columnNames:
+        - "N_NATIONKEY"
+        - "N_NAME"
+        - "N_REGIONKEY"
+        - "N_COMMENT"
+        timeOffset:
+    Customer_tbl:
+      type: "rename"
+      sources:
+      - "CUSTOMER"
+      parameters:
+        componentName: "Customer_tbl"
+        columnMapping:
+        - - "C_CUSTKEY"
+          - "CUSTOMERKEY"
+        - - "C_NAME"
+          - "CUSTOMERNAME"
+        - - "C_ADDRESS"
+          - "ADDRESS"
+        - - "C_NATIONKEY"
+          - "NATIONKEY"
+        - - "C_PHONE"
+          - "PHONE NO"
+        - - "C_ACCTBAL"
+          - "ACCOUNTBALANCE"
+        - - "C_MKTSEGMENT"
+          - "MKTSEGMENT"
+        includeInputColumns: "No"
+    Nation_tbl:
+      type: "rename"
+      sources:
+      - "NATION"
+      parameters:
+        componentName: "Nation_tbl"
+        columnMapping:
+        - - "N_NATIONKEY"
+          - "NATIONKEY"
+        - - "N_NAME"
+          - "NATIONNAME"
+        - - "N_REGIONKEY"
+          - "REGIONKEY"
+        includeInputColumns: "No"
+    Join:
+      type: "join"
+      sources:
+      - "Customer_tbl"
+      - "Nation_tbl"
+      parameters:
+        componentName: "Join"
+        mainTable: "Customer_tbl"
+        mainTableAlias: "C"
+        joins:
+        - - "Nation_tbl"
+          - "N"
+          - "Inner"
+        joinExpressions:
+        - - "\"C\".\"NATIONKEY\" = \"N\".\"NATIONKEY\""
+          - "C_Inner_N"
+        - - "\"N\".\"REGIONKEY\" = \"R\".\"REGIONKEY\""
+          - "C_Inner_R"
+        columnMappings:
+        - - "C.CUSTOMERKEY"
+          - "CUSTOMERKEY"
+        - - "C.CUSTOMERNAME"
+          - "CUSTOMERNAME"
+        - - "C.ADDRESS"
+          - "ADDRESS"
+        - - "C.NATIONKEY"
+          - "C_NATIONKEY"
+        - - "C.PHONE NO"
+          - "PHONE NO"
+        - - "C.ACCOUNTBALANCE"
+          - "ACCOUNTBALANCE"
+        - - "C.MKTSEGMENT"
+          - "MKTSEGMENT"
+        - - "N.NATIONKEY"
+          - "N_NATIONKEY"
+        - - "N.NATIONNAME"
+          - "NATIONNAME"
+        - - "N.REGIONKEY"
+          - "N_REGIONKEY"
+    Filter:
+      type: "filter"
+      sources:
+      - "Join"
+      parameters:
+        componentName: "Filter"
+        filterConditions:
+        - - "NATIONNAME"
+          - "Is"
+          - "Equal to"
+          - "${Nation}"
+        combineCondition: "And"
+    Calculator:
+      type: "calculator"
+      sources:
+      - "Filter"
+      parameters:
+        componentName: "Calculator"
+        includeInputColumns: "Yes"
+        calculations:
+        - - "CURRENT_TIMESTAMP()"
+          - "ETL_Load_Time"
+    Rewrite Table:
+      type: "rewrite-table"
+      sources:
+      - "Calculator"
+      parameters:
+        componentName: "Rewrite Table"
+        warehouse: "[Environment Default]"
+        database: "[Environment Default]"
+        schema: "DYNAMICLOAD"
+        targetTable: "${Nation}_CUSTOMER"
+        orderBy:
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Lead/Lag:
+      type: "lead-lag"
+      sources:
+      - "Filter"
+      parameters:
+        componentName: "Lead/Lag"
+        includeInputColumns: "Yes"
+        partitionData:
+        - "NATIONNAME"
+        orderingsWithinPartitions:
+        - - "ACCOUNTBALANCE"
+          - "Ascending"
+        functions:
+        - - "Lead"
+          - "ACCOUNTBALANCE"
+          - "1"
+          - "NXT_VAL"
+        ignoreNulls: "No"
+    Lead/Lag 2:
+      type: "lead-lag"
+      sources:
+      - "Filter"
+      parameters:
+        componentName: "Lead/Lag 2"
+        includeInputColumns: "Yes"
+        partitionData:
+        - "NATIONNAME"
+        orderingsWithinPartitions:
+        - - "ACCOUNTBALANCE"
+          - "Ascending"
+        functions:
+        - - "Lag"
+          - "ACCOUNTBALANCE"
+          - "1"
+          - "NXT_VALUE"
+        ignoreNulls: "No"
+  variables:
+    Nation:
+      metadata:
+        type: "TEXT"
+        description: ""
+        scope: "SHARED"
+        visibility: "PUBLIC"
+        supportsDoubleResolution: true
+      defaultValue: "INDIA"
+design:
+  components:
+    CUSTOMER:
+      position:
+        x: -40
+        "y": -20
+      tempMetlId: 1
+    NATION:
+      position:
+        x: -40
+        "y": 120
+      tempMetlId: 2
+    Customer_tbl:
+      position:
+        x: 70
+        "y": -20
+      tempMetlId: 4
+    Nation_tbl:
+      position:
+        x: 80
+        "y": 120
+      tempMetlId: 5
+    Join:
+      position:
+        x: 210
+        "y": 50
+      tempMetlId: 7
+    Filter:
+      position:
+        x: 360
+        "y": 50
+      tempMetlId: 9
+    Calculator:
+      position:
+        x: 520
+        "y": 50
+      tempMetlId: 10
+    Rewrite Table:
+      position:
+        x: 680
+        "y": 50
+      tempMetlId: 11
+    Lead/Lag:
+      position:
+        x: 460
+        "y": 150
+      tempMetlId: 12
+    Lead/Lag 2:
+      position:
+        x: 450
+        "y": -50
+      tempMetlId: 13

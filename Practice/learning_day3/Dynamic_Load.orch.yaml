@@ -1,0 +1,128 @@
+type: "orchestration"
+version: "1.0"
+pipeline:
+  components:
+    Start:
+      type: "start"
+      transitions:
+        unconditional:
+        - "Fixed Iterator"
+      parameters:
+        componentName: "Start"
+    Fixed Iterator:
+      type: "fixed-iterator"
+      transitions:
+        success:
+        - "Table Iterator"
+      iterationTarget: "Run Standard_Data_Cleansing"
+      skipped: true
+      parameters:
+        componentName: "Fixed Iterator"
+        concurrency: "Sequential"
+        variablesToIterate:
+        - "Nationname"
+        iterationValues:
+        - - "IRAN"
+        - - "IRAQ"
+        - - "MOROCCO"
+        - - "ETHIOPIA"
+        - - "INDIA"
+        - - "UNITED KINGDOM"
+        - - "CHINA"
+        - - "FRANCE"
+        - - "SAUDI ARABIA"
+        - - "RUSSIA"
+        - - "ALGERIA"
+        - - "ARGENTINA"
+        - - "CANADA"
+        - - "PERU"
+        - - "KENYA"
+        - - "BRAZIL"
+        - - "GERMANY"
+        - - "INDONESIA"
+        - - "EGYPT"
+        - - "ROMANIA"
+        - - "VIETNAM"
+        - - "JAPAN"
+        - - "JORDAN"
+        - - "MOZAMBIQUE"
+        - - "UNITED STATES"
+        breakOnFailure: "No"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Run Standard_Data_Cleansing:
+      type: "run-transformation"
+      parameters:
+        componentName: "Run Standard_Data_Cleansing"
+        transformationJob: "learning_day3/Standard_Data_Cleansing.tran.yaml"
+        setScalarVariables:
+        - - "Nation"
+          - "${Nationname}"
+        setGridVariables:
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Table Iterator:
+      type: "table-iterator"
+      iterationTarget: "Run Standard_Data_Cleansing 2"
+      parameters:
+        componentName: "Table Iterator"
+        mode: "Advanced"
+        concurrency: "Sequential"
+        breakOnFailure: "No"
+        query: "SELECT DISTINCT N_NAME FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.NATION"
+        columnMapping1:
+        - - "N_NAME"
+          - "Nationname"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Run Standard_Data_Cleansing 2:
+      type: "run-transformation"
+      parameters:
+        componentName: "Run Standard_Data_Cleansing 2"
+        transformationJob: "learning_day3/Standard_Data_Cleansing.tran.yaml"
+        setScalarVariables:
+        - - "Nation"
+          - "${Nationname}"
+        setGridVariables:
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+  variables:
+    Nationname:
+      metadata:
+        type: "TEXT"
+        description: ""
+        scope: "SHARED"
+        visibility: "PUBLIC"
+        supportsDoubleResolution: true
+      defaultValue: "INDIA"
+design:
+  components:
+    Start:
+      position:
+        x: -350
+        "y": -40
+      tempMetlId: 1
+    Fixed Iterator:
+      position:
+        x: -200
+        "y": -60
+      tempMetlId: 2
+    Run Standard_Data_Cleansing:
+      position:
+        x: -200
+        "y": -60
+      tempMetlId: 3
+    Table Iterator:
+      position:
+        x: -30
+        "y": -60
+      tempMetlId: 4
+    Run Standard_Data_Cleansing 2:
+      position:
+        x: -30
+        "y": -60
+      tempMetlId: 5

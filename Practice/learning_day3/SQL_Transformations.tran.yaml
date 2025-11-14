@@ -1,0 +1,163 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    SQL:
+      type: "sql"
+      parameters:
+        componentName: "SQL"
+        query: "with customer_total_return as\r\n(select sr_customer_sk as ctr_customer_sk\r\
+          \n,sr_store_sk as ctr_store_sk\r\n,sum(SR_RETURN_AMT_INC_TAX) as ctr_total_return\r\
+          \nfrom SNOWFLAKE_SAMPLE_DATA.TPCDS_SF10TCL.STORE_RETURNS\r\n,SNOWFLAKE_SAMPLE_DATA.TPCDS_SF10TCL.DATE_DIM\r\
+          \nwhere sr_returned_date_sk = d_date_sk\r\nand d_year =1999\r\ngroup by\
+          \ sr_customer_sk\r\n,sr_store_sk)\r\n select  c_customer_id\r\nfrom customer_total_return\
+          \ ctr1\r\n,SNOWFLAKE_SAMPLE_DATA.TPCDS_SF10TCL.STORE\r\n,SNOWFLAKE_SAMPLE_DATA.TPCDS_SF10TCL.CUSTOMER\r\
+          \nwhere ctr1.ctr_total_return > (select avg(ctr_total_return)*1.2\r\nfrom\
+          \ customer_total_return ctr2\r\nwhere ctr1.ctr_store_sk = ctr2.ctr_store_sk)\r\
+          \nand s_store_sk = ctr1.ctr_store_sk\r\nand s_state = 'NM'\r\nand ctr1.ctr_customer_sk\
+          \ = c_customer_sk\r\norder by c_customer_id\r\nlimit 100"
+    Rename:
+      type: "rename"
+      sources:
+      - "SQL"
+      parameters:
+        componentName: "Rename"
+        columnMapping:
+        - - "C_CUSTOMER_ID"
+          - "CUSTOMERID"
+        includeInputColumns: "No"
+    Rewrite Table:
+      type: "rewrite-table"
+      sources:
+      - "Rename"
+      parameters:
+        componentName: "Rewrite Table"
+        warehouse: "[Environment Default]"
+        database: "[Environment Default]"
+        schema: "[Environment Default]"
+        targetTable: "OUTLIER_CUSTOMER"
+        orderBy:
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Customer:
+      type: "sql"
+      parameters:
+        componentName: "Customer"
+        query: "SELECT * FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.CUSTOMER"
+    Nation:
+      type: "sql"
+      parameters:
+        componentName: "Nation"
+        query: "SELECT * FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.NATION"
+    Join:
+      type: "join"
+      sources:
+      - "Customer"
+      - "Nation"
+      parameters:
+        componentName: "Join"
+        mainTable: "Customer"
+        mainTableAlias: "C"
+        joins:
+        - - "Nation"
+          - "N"
+          - "Inner"
+        joinExpressions:
+        - - "\"N\".\"N_NATIONKEY\" = \"C\".\"C_NATIONKEY\""
+          - "C_Inner_N"
+        columnMappings:
+        - - "C.C_CUSTKEY"
+          - "C_CUSTKEY"
+        - - "C.C_NAME"
+          - "C_NAME"
+        - - "C.C_ADDRESS"
+          - "C_ADDRESS"
+        - - "C.C_NATIONKEY"
+          - "C_NATIONKEY"
+        - - "C.C_PHONE"
+          - "C_PHONE"
+        - - "C.C_ACCTBAL"
+          - "C_ACCTBAL"
+        - - "C.C_MKTSEGMENT"
+          - "C_MKTSEGMENT"
+        - - "C.C_COMMENT"
+          - "C_COMMENT"
+        - - "N.N_NATIONKEY"
+          - "N_NATIONKEY"
+        - - "N.N_NAME"
+          - "N_NAME"
+        - - "N.N_REGIONKEY"
+          - "N_REGIONKEY"
+        - - "N.N_COMMENT"
+          - "N_COMMENT"
+    Map Values:
+      type: "map-values"
+      sources:
+      - "Join"
+      parameters:
+        componentName: "Map Values"
+        valueMap:
+        - - "C_ACCTBAL"
+          - "Is"
+          - "Less than or equal to"
+          - "5000"
+          - "POOR"
+        columnName: "STATUS"
+        other: "RICH"
+    Split Field:
+      type: "split-field"
+      sources:
+      - "Map Values"
+      parameters:
+        componentName: "Split Field"
+        inputColumn: "C_NAME"
+        delimiter: "#"
+        outputColumns:
+        - - "1"
+          - "NAME"
+        - - "2"
+          - "CODE_ID"
+        includeInputColumn: "Yes"
+design:
+  components:
+    SQL:
+      position:
+        x: 70
+        "y": 0
+      tempMetlId: 1
+    Rename:
+      position:
+        x: 220
+        "y": 0
+      tempMetlId: 2
+    Rewrite Table:
+      position:
+        x: 380
+        "y": 0
+      tempMetlId: 3
+    Customer:
+      position:
+        x: 70
+        "y": 110
+      tempMetlId: 4
+    Nation:
+      position:
+        x: 70
+        "y": 230
+      tempMetlId: 5
+    Join:
+      position:
+        x: 190
+        "y": 170
+      tempMetlId: 6
+    Map Values:
+      position:
+        x: 310
+        "y": 170
+      tempMetlId: 7
+    Split Field:
+      position:
+        x: 450
+        "y": 170
+      tempMetlId: 8

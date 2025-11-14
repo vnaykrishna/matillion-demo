@@ -1,0 +1,92 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    Fixed Flow:
+      type: "fixed-flow"
+      parameters:
+        componentName: "Fixed Flow"
+        columns:
+        - - "Name"
+          - "VARCHAR"
+          - ""
+          - ""
+        - - "Format"
+          - "VARCHAR"
+          - ""
+          - ""
+        - - "Match"
+          - "NUMBER"
+          - ""
+          - ""
+        values:
+        - - "Rohit Sharma"
+          - "T20"
+          - "100"
+        - - "Rohit Sharma"
+          - "TEST"
+          - "98"
+        - - "Rohit Sharma"
+          - "ODI"
+          - "210"
+        - - "Virat Kohli"
+          - "T20"
+          - "100"
+        - - "Virat Kohli"
+          - "TEST"
+          - "200"
+        - - "Virat Kohli"
+          - "ODI"
+          - "250"
+        - - "Hardik Pandya"
+          - "T20"
+          - "100"
+        - - "KL Rahul"
+          - "T20"
+          - "80"
+        - - "KL Rahul"
+          - "ODI"
+          - "129"
+    Pivot:
+      type: "pivot"
+      sources:
+      - "Fixed Flow"
+      parameters:
+        componentName: "Pivot"
+        aggregateFunction: "Sum"
+        pivotColumn: "Match"
+        valueColumn: "Format"
+        pivotValues:
+        - "T20"
+        - "TEST"
+        - "ODI"
+        quotePivotValueColumns: "No"
+    Unpivot:
+      type: "unpivot"
+      sources:
+      - "Pivot"
+      parameters:
+        componentName: "Unpivot"
+        columnsToNarrow:
+        - "T20"
+        - "TEST"
+        - "ODI"
+        outputNamesColumnName: "Format"
+        outputValuesColumnName: "Total_Match"
+design:
+  components:
+    Fixed Flow:
+      position:
+        x: -400
+        "y": -40
+      tempMetlId: 1
+    Pivot:
+      position:
+        x: -220
+        "y": -40
+      tempMetlId: 2
+    Unpivot:
+      position:
+        x: -50
+        "y": -40
+      tempMetlId: 3
